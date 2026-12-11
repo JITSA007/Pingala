@@ -1,0 +1,264 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 80));
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'ownerId', 'displayName', 'college', 'degree', 'graduationYear',
+        'track', 'primaryRoleId', 'secondaryRoleId', 'plan', 'planCycle',
+        'scansUsed', 'mockInterviewsCompleted', 'mockInterviewCredits',
+        'streakDays', 'readinessIndex', 'unlockedCourseIds', 'moduleVisibility',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'displayName', 'college', 'degree', 'graduationYear',
+        'track', 'primaryRoleId', 'secondaryRoleId', 'plan', 'planCycle',
+        'scansUsed', 'mockInterviewsCompleted', 'mockInterviewCredits',
+        'streakDays', 'readinessIndex', 'assignedMentorId',
+        'unlockedCourseIds', 'moduleVisibility', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.college is string && data.college.size() >= 1 && data.college.size() <= 120
+      && data.degree is string && data.degree.size() >= 1 && data.degree.size() <= 80
+      && data.graduationYear is int && data.graduationYear >= 2020 && data.graduationYear <= 2035
+      && data.track in ['tech', 'non-tech', 'hybrid']
+      && data.primaryRoleId is string && data.primaryRoleId.size() >= 1 && data.primaryRoleId.size() <= 64 && data.primaryRoleId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.secondaryRoleId is string && data.secondaryRoleId.size() >= 1 && data.secondaryRoleId.size() <= 64 && data.secondaryRoleId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.plan in ['free', 'pro']
+      && data.planCycle in ['none', 'monthly', 'semester']
+      && data.scansUsed is int && data.scansUsed >= 0 && data.scansUsed <= 10000
+      && data.mockInterviewsCompleted is int && data.mockInterviewsCompleted >= 0 && data.mockInterviewsCompleted <= 500
+      && data.mockInterviewCredits is int && data.mockInterviewCredits >= 0 && data.mockInterviewCredits <= 500
+      && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650
+      && data.readinessIndex is int && data.readinessIndex >= 0 && data.readinessIndex <= 100
+      && (!('assignedMentorId' in data) || (data.assignedMentorId is string && data.assignedMentorId.size() <= 64))
+      && isBoundedStringList(data.unlockedCourseIds, 10)
+      && data.moduleVisibility is map && data.moduleVisibility.keys().hasOnly([
+        'languageStudio', 'courseMarketplace', 'studyVault', 'jobFeed', 'mockInterviews', 'analytics'
+      ])
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ResumeAuditRecord
+    function isValidResumeAudit(data) {
+      return data.keys().hasAll([
+        'ownerId', 'fileName', 'atsScore', 'summary',
+        'strongSkills', 'verifySkills', 'missingSkills', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'fileName', 'atsScore', 'summary',
+        'strongSkills', 'verifySkills', 'missingSkills', 'createdAt'
+      ])
+      && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+      && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+      && data.atsScore is int && data.atsScore >= 0 && data.atsScore <= 100
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200
+      && isBoundedStringList(data.strongSkills, 20)
+      && isBoundedStringList(data.verifySkills, 20)
+      && isBoundedStringList(data.missingSkills, 20)
+      && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: SkillAssessmentRecord
+    function isValidSkillAssessment(data) {
+      return data.keys().hasAll([
+        'ownerId', 'skillName', 'domain', 'score', 'tier', 'weekNumber', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'skillName', 'domain', 'score', 'tier', 'weekNumber', 'createdAt'
+      ])
+      && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+      && data.skillName is string && data.skillName.size() >= 1 && data.skillName.size() <= 80
+      && data.domain in ['tech', 'non-tech']
+      && data.score is int && data.score >= 0 && data.score <= 100
+      && data.tier in ['Foundational', 'Industry Ready', 'Distinction']
+      && data.weekNumber is int && data.weekNumber >= 1 && data.weekNumber <= 52
+      && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: MockBookingRecord
+    function isValidMockBooking(data) {
+      return data.keys().hasAll([
+        'ownerId', 'interviewerId', 'interviewerName', 'domain',
+        'slotLabel', 'status', 'isFreeFirst', 'interviewScore',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'interviewerId', 'interviewerName', 'domain',
+        'slotLabel', 'status', 'isFreeFirst', 'interviewScore',
+        'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+      && data.interviewerId is string && data.interviewerId.size() >= 1 && data.interviewerId.size() <= 64 && data.interviewerId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.interviewerName is string && data.interviewerName.size() >= 1 && data.interviewerName.size() <= 100
+      && data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 80
+      && data.slotLabel is string && data.slotLabel.size() >= 1 && data.slotLabel.size() <= 80
+      && data.status in ['scheduled', 'completed']
+      && data.isFreeFirst is bool
+      && data.interviewScore is int && data.interviewScore >= 0 && data.interviewScore <= 100
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyProgressRecord
+    function isValidDailyProgress(data) {
+      return data.keys().hasAll([
+        'ownerId', 'completedDayIds', 'completedDrills', 'appliedJobIds', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'completedDayIds', 'completedDrills', 'appliedJobIds', 'updatedAt'
+      ])
+      && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+      && isBoundedStringList(data.completedDayIds, 60)
+      && isBoundedStringList(data.completedDrills, 40)
+      && isBoundedStringList(data.appliedJobIds, 50)
+      && data.updatedAt is timestamp;
+    }
+
+    // User profile root document (PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update role selection & profile preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'college', 'degree', 'graduationYear',
+            'track', 'primaryRoleId', 'secondaryRoleId', 'moduleVisibility', 'updatedAt'
+          ]) ||
+          // Action 2: Update progression metrics (readiness, streak, scans)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'scansUsed', 'mockInterviewsCompleted', 'mockInterviewCredits',
+            'streakDays', 'readinessIndex', 'updatedAt'
+          ]) ||
+          // Action 3: Update monetization entitlements & mentor assignment
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'plan', 'planCycle', 'mockInterviewCredits', 'assignedMentorId',
+            'unlockedCourseIds', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      // Subcollection: Audited Resumes
+      match /resumes/{resumeId} {
+        allow get: if isOwner(userId) && isValidId(resumeId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(resumeId)
+          && isValidResumeAudit(incoming())
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(resumeId);
+      }
+
+      // Subcollection: Verified Skill Assessments & Weekly Checkpoints
+      match /skillAssessments/{assessmentId} {
+        allow get: if isOwner(userId) && isValidId(assessmentId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(assessmentId)
+          && isValidSkillAssessment(incoming())
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Subcollection: Live Mock Interview Bookings
+      match /mockBookings/{bookingId} {
+        allow get: if isOwner(userId) && isValidId(bookingId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(bookingId)
+          && isValidMockBooking(incoming())
+          && incoming().status == 'scheduled'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(bookingId)
+          && isValidMockBooking(incoming())
+          && existing().status != 'completed'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'interviewScore', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // Subcollection: Daily Plan, Language Drills, and Job Applications
+      match /dailyProgress/{progressId} {
+        allow get: if isOwner(userId) && isValidId(progressId);
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(progressId)
+          && isValidDailyProgress(incoming())
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(progressId)
+          && isValidDailyProgress(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedDayIds', 'completedDrills', 'appliedJobIds', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}

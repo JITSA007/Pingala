@@ -1,0 +1,6 @@
+{
+  "name": "Pingal (पिंगल)",
+  "description": "3D-animated Cyber-Executive university career readiness and placement platform for Indian students across Tech and Non-Tech tracks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

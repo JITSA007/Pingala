@@ -1,0 +1,326 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student placement profile, target track, monetization plan, and workspace customization preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "college": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "degree": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "graduationYear": {
+          "type": "integer"
+        },
+        "track": {
+          "type": "string",
+          "enum": ["tech", "non-tech", "hybrid"]
+        },
+        "primaryRoleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "secondaryRoleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro"]
+        },
+        "planCycle": {
+          "type": "string",
+          "enum": ["none", "monthly", "semester"]
+        },
+        "scansUsed": {
+          "type": "integer"
+        },
+        "mockInterviewsCompleted": {
+          "type": "integer"
+        },
+        "mockInterviewCredits": {
+          "type": "integer"
+        },
+        "streakDays": {
+          "type": "integer"
+        },
+        "readinessIndex": {
+          "type": "integer"
+        },
+        "assignedMentorId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "unlockedCourseIds": {
+          "type": "array"
+        },
+        "moduleVisibility": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "college",
+        "degree",
+        "graduationYear",
+        "track",
+        "primaryRoleId",
+        "secondaryRoleId",
+        "plan",
+        "planCycle",
+        "scansUsed",
+        "mockInterviewsCompleted",
+        "mockInterviewCredits",
+        "streakDays",
+        "readinessIndex",
+        "unlockedCourseIds",
+        "moduleVisibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResumeAuditRecord": {
+      "title": "ResumeAuditRecord",
+      "description": "Audited student resume summary, ATS score, and categorized skills.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "atsScore": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "strongSkills": {
+          "type": "array"
+        },
+        "verifySkills": {
+          "type": "array"
+        },
+        "missingSkills": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fileName",
+        "atsScore",
+        "summary",
+        "strongSkills",
+        "verifySkills",
+        "missingSkills",
+        "createdAt"
+      ]
+    },
+    "SkillAssessmentRecord": {
+      "title": "SkillAssessmentRecord",
+      "description": "Verified skill scorecard and weekly checkpoint test score.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "skillName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "domain": {
+          "type": "string",
+          "enum": ["tech", "non-tech"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["Foundational", "Industry Ready", "Distinction"]
+        },
+        "weekNumber": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "skillName",
+        "domain",
+        "score",
+        "tier",
+        "weekNumber",
+        "createdAt"
+      ]
+    },
+    "MockBookingRecord": {
+      "title": "MockBookingRecord",
+      "description": "Scheduled or completed live expert mock interview session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "interviewerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "interviewerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "slotLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "completed"]
+        },
+        "isFreeFirst": {
+          "type": "boolean"
+        },
+        "interviewScore": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "interviewerId",
+        "interviewerName",
+        "domain",
+        "slotLabel",
+        "status",
+        "isFreeFirst",
+        "interviewScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyProgressRecord": {
+      "title": "DailyProgressRecord",
+      "description": "Tracks completed 30-day roadmap tasks, language studio drills, and applied jobs.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedDayIds": {
+          "type": "array"
+        },
+        "completedDrills": {
+          "type": "array"
+        },
+        "appliedJobIds": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "completedDayIds",
+        "completedDrills",
+        "appliedJobIds",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student placement profile document owned exclusively by the authenticated user."
+    },
+    "/users/{userId}/resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/ResumeAuditRecord" },
+      "description": "Resume diagnostic audit history owned by the user."
+    },
+    "/users/{userId}/skillAssessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/SkillAssessmentRecord" },
+      "description": "Verified skill assessments and weekly checkpoint results owned by the user."
+    },
+    "/users/{userId}/mockBookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/MockBookingRecord" },
+      "description": "Mock interview bookings and scorecards owned by the user."
+    },
+    "/users/{userId}/dailyProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/DailyProgressRecord" },
+      "description": "Daily roadmap completion, language drill completion, and job application tracker."
+    }
+  }
+}
